@@ -16,7 +16,7 @@ import { SiKnowledgebase } from "react-icons/si";
 export const features = [
   {
     Icon: RocketIcon,
-    name: "信息学院最具影响力的学生组织",
+    name: "上科大最具影响力的学生组织",
     description:
       "我们开发和运营了上科大 OJ、镜像源，上科大 CourseBench 论坛；举办、承办 Workshop、AOSCC、ASFR 校内比赛、上海市大学生程序设计竞赛等多项赛事和论坛。",
     href: "/calendar",
@@ -28,7 +28,7 @@ export const features = [
   },
   {
     Icon: MixIcon,
-    name: "信息学院最多样化的学生组织",
+    name: "上科大最多样化的学生组织",
     description:
       "我们的成员来自 CS/EE/BME 等多个专业，尊重不同的背景和身份；我们用多样的技术栈，在各类不同竞赛(HPC、CTF、ICPC、IC Design)中屡获殊荣。",
     href: "/members",
@@ -38,7 +38,7 @@ export const features = [
   },
   {
     Icon: PieChartIcon,
-    name: "信息学院最优秀的学生组织",
+    name: "上科大最具实力的学生组织",
     description:
       "我们的元老人物相继创立公司，融资金额达到千万级至亿级人民币，其中一位入选 30 Under 30 榜单。我们的成员在 Stanford、UCB、UToronto、UIUC 等世界顶尖高校深造，并发表一作文章于世界顶级会议。",
     href: "/posts/blog/",
@@ -50,7 +50,7 @@ export const features = [
   },
   {
     Icon: GlobeIcon,
-    name: "信息学院社会化程度最佳的学生组织",
+    name: "上科大社会化程度最佳的学生组织",
     description:
       "我们的成员在多家顶级企业实习和工作；我们与社会各界建立频繁的联系与合作关系。“在这里，我们玩真的。”",
     href: "/posts/event",
