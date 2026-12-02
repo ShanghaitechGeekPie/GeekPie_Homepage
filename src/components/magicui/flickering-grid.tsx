@@ -33,7 +33,7 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isInView, setIsInView] = useState(false);
+  const isInViewRef = useRef(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
 
   const memoizedColor = useMemo(() => {
@@ -122,26 +122,13 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animationFrameId: number;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let animationFrameId: number | null = null;
     let gridParams: ReturnType<typeof setupCanvas>;
-
-    const updateCanvasSize = () => {
-      const newWidth = width || container.clientWidth;
-      const newHeight = height || container.clientHeight;
-      setCanvasSize({ width: newWidth, height: newHeight });
-      gridParams = setupCanvas(canvas, newWidth, newHeight);
-    };
-
-    updateCanvasSize();
-
     let lastTime = 0;
-    const animate = (time: number) => {
-      if (!isInView) return;
 
-      const deltaTime = (time - lastTime) / 1000;
-      lastTime = time;
-
-      updateSquares(gridParams.squares, deltaTime);
+    const drawStatic = () => {
+      if (!gridParams) return;
       drawGrid(
         ctx,
         canvas.width,
@@ -151,8 +138,53 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
         gridParams.squares,
         gridParams.dpr,
       );
+    };
+
+    const stopAnimation = () => {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      lastTime = 0;
+    };
+
+    const animate = (time: number) => {
+      if (!isInViewRef.current || document.hidden || reducedMotion.matches) {
+        animationFrameId = null;
+        return;
+      }
+
+      const deltaTime = lastTime ? (time - lastTime) / 1000 : 0;
+      lastTime = time;
+
+      updateSquares(gridParams.squares, deltaTime);
+      drawStatic();
       animationFrameId = requestAnimationFrame(animate);
     };
+
+    const syncAnimation = () => {
+      if (reducedMotion.matches || !isInViewRef.current || document.hidden) {
+        stopAnimation();
+        if (reducedMotion.matches) {
+          drawStatic();
+        }
+        return;
+      }
+
+      if (animationFrameId === null) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+
+    const updateCanvasSize = () => {
+      const newWidth = width || container.clientWidth;
+      const newHeight = height || container.clientHeight;
+      setCanvasSize({ width: newWidth, height: newHeight });
+      gridParams = setupCanvas(canvas, newWidth, newHeight);
+      drawStatic();
+    };
+
+    updateCanvasSize();
 
     const resizeObserver = new ResizeObserver(() => {
       updateCanvasSize();
@@ -162,27 +194,29 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
 
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
-        setIsInView(entry.isIntersecting);
+        isInViewRef.current = entry?.isIntersecting ?? false;
+        syncAnimation();
       },
       { threshold: 0 },
     );
 
     intersectionObserver.observe(canvas);
-
-    if (isInView) {
-      animationFrameId = requestAnimationFrame(animate);
-    }
+    document.addEventListener("visibilitychange", syncAnimation);
+    reducedMotion.addEventListener("change", syncAnimation);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      stopAnimation();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", syncAnimation);
+      reducedMotion.removeEventListener("change", syncAnimation);
     };
-  }, [setupCanvas, updateSquares, drawGrid, width, height, isInView]);
+  }, [setupCanvas, updateSquares, drawGrid, width, height]);
 
   return (
     <div
       ref={containerRef}
+      aria-hidden="true"
       className={cn(`h-full w-full ${className}`)}
       {...props}
     >

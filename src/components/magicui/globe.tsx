@@ -43,11 +43,14 @@ export function Globe({
   className?: string;
   config?: COBEOptions;
 }) {
-  let phi = 0;
-  let width = 0;
+  const phiRef = useRef(0);
+  const widthRef = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerInteracting = useRef<number | null>(null);
   const pointerInteractionMovement = useRef(0);
+  const isInViewRef = useRef(true);
+  const isDocVisibleRef = useRef(true);
 
   const r = useMotionValue(0);
   const rs = useSpring(r, {
@@ -72,49 +75,77 @@ export function Globe({
   };
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    isDocVisibleRef.current = !document.hidden;
 
     const onResize = () => {
       if (canvasRef.current) {
-        width = canvasRef.current.offsetWidth;
+        widthRef.current = canvasRef.current.offsetWidth;
       }
     };
 
+    const onVisibilityChange = () => {
+      isDocVisibleRef.current = !document.hidden;
+    };
+
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      isInViewRef.current = entry?.isIntersecting ?? false;
+    });
+    intersectionObserver.observe(container);
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("resize", onResize);
     onResize();
 
-    const globe = createGlobe(canvasRef.current!, {
+    const globe = createGlobe(canvas, {
       ...config,
       devicePixelRatio: dpr,
-      width: width * dpr,
-      height: width * dpr,
+      width: widthRef.current * dpr,
+      height: widthRef.current * dpr,
       onRender: (state) => {
-        if (!pointerInteracting.current) phi += 0.005;
-        state.phi = phi + rs.get();
-        state.width = width * dpr;
-        state.height = width * dpr;
+        if (
+          !pointerInteracting.current &&
+          isInViewRef.current &&
+          isDocVisibleRef.current &&
+          !reducedMotion.matches
+        ) {
+          phiRef.current += 0.005;
+        }
+        state.phi = phiRef.current + rs.get();
+        state.width = widthRef.current * dpr;
+        state.height = widthRef.current * dpr;
       },
     });
 
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       if (canvasRef.current) {
         canvasRef.current.style.opacity = "1";
       }
     }, 0);
     return () => {
+      clearTimeout(timeoutId);
       globe.destroy();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", onResize);
     };
   }, [rs, config]);
 
   return (
     <div
+      ref={containerRef}
       className={cn(
         "absolute inset-0 mx-auto aspect-[1/1] w-full max-w-[600px]",
         className,
       )}
     >
       <canvas
+        aria-hidden="true"
         className={cn(
           "size-full opacity-0 transition-opacity duration-500 [contain:layout_paint_size]",
         )}

@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { footerSocials } from "@/statics/home";
 import { ContactRedirect } from "./redirect";
+
+export const metadata: Metadata = {
+  title: "Redirecting",
+  robots: { index: false, follow: false },
+};
 
 export function generateStaticParams() {
   return footerSocials.filter((item) => item.mask).map((item) => ({ name: item.name }));

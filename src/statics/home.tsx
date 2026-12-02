@@ -46,7 +46,7 @@ export const features = [
     background: (
       <FlickeringGrid className="absolute opacity-30 dark:invert-100" />
     ),
-    className: "lg:col-start-2 lg:col-end-2 lg:row-start-1 lg:row-end-2",
+    className: "lg:col-start-2 lg:col-end-3 lg:row-start-1 lg:row-end-2",
   },
   {
     Icon: GlobeIcon,
@@ -58,7 +58,7 @@ export const features = [
     background: (
       <Companies className="absolute border-none transition-all duration-300 ease-out [mask-image:linear-gradient(to_top,transparent_10%,#000_50%)]" />
     ),
-    className: "lg:col-start-2 lg:col-end-2 lg:row-start-2 lg:row-end-4",
+    className: "lg:col-start-2 lg:col-end-3 lg:row-start-2 lg:row-end-4",
   },
 ];
 
@@ -81,7 +81,7 @@ export const footerSocials = [
   {
     icon: <IoMail />,
     name: "email",
-    href: "mailto: geekpie@geekpie.club",
+    href: "mailto:geekpie@geekpie.club",
     label: "Email",
     contact: true,
     mask: true,

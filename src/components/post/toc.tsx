@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { Heading } from "@/lib/toc";
 import clsx from "clsx";
 // 1. 引入图标
@@ -10,6 +10,7 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
   const [activeId, setActiveId] = useState<string>("");
   // 2. 新增状态控制是否全部展开
   const [isExpanded, setIsExpanded] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
 
   const activeIds = useMemo(() => {
     if (!activeId) return new Set<string>();
@@ -35,6 +36,10 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
   }, [activeId, headings]);
 
   useEffect(() => {
+    if (!navRef.current || navRef.current.offsetParent === null) {
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -59,19 +64,20 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
   if (headings.length === 0) return null;
 
   return (
-    <nav className="toc">
+    <nav ref={navRef} aria-label="文章目录" className="toc">
       <div className="flex items-center justify-start gap-2 mb-4 pr-2">
-        <h2 className="text-lg font-semibold">Table of Contents</h2>
+        <h2 className="text-lg font-semibold">文章目录</h2>
         <button
+          type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           className={clsx(
             "p-1 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground",
             isExpanded && "bg-muted text-foreground",
           )}
-          title={isExpanded ? "Collapse all" : "Expand all"}
-          aria-label="Toggle table of contents expansion"
+          title={isExpanded ? "收起深层目录" : "展开全部目录"}
+          aria-label="切换目录展开状态"
         >
-          <ChevronsUpDown className="h-4 w-4" />
+          <ChevronsUpDown className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -120,8 +126,13 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
                   )}
                   onClick={(e) => {
                     e.preventDefault();
+                    const behavior = window.matchMedia(
+                      "(prefers-reduced-motion: reduce)",
+                    ).matches
+                      ? "auto"
+                      : "smooth";
                     document.getElementById(heading.id)?.scrollIntoView({
-                      behavior: "smooth",
+                      behavior,
                     });
                     setActiveId(heading.id);
                   }}

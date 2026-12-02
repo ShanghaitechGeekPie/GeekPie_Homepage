@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -10,26 +10,44 @@ import { footerSocials } from "@/statics/home";
 import Link from "next/link";
 import { ViewTransitions } from "next-view-transitions";
 
-// const geistSans = Geist({
-//   variable: "--font-geist-sans",
-//   subsets: ["latin"],
-// });
-
-// const geistMono = Geist_Mono({
-//   variable: "--font-geist-mono",
-//   subsets: ["latin"],
-// });
-
 const montserrat = Montserrat({
   subsets: ["latin"],
   display: "swap",
-  fallback: ["system-ui", "sans"],
+  variable: "--font-montserrat",
+  fallback: ["system-ui", "sans-serif"],
 });
 
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://geekpie.club"
+).replace(/\/$/, "");
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+};
+
 export const metadata: Metadata = {
-  title: "GeekPie_ Association @ ShanghaiTech SIST",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "GeekPie_ Association @ ShanghaiTech SIST",
+    template: "%s | GeekPie_",
+  },
   description:
     "For those who love Tech! We are GeekPie Association from ShanghaiTech University.",
+  manifest: "/site.webmanifest",
+  openGraph: {
+    title: "GeekPie_ Association @ ShanghaiTech SIST",
+    description:
+      "For those who love Tech! We are GeekPie Association from ShanghaiTech University.",
+    siteName: "GeekPie_",
+    type: "website",
+    locale: "zh_CN",
+  },
+  twitter: {
+    card: "summary",
+    title: "GeekPie_ Association @ ShanghaiTech SIST",
+    description:
+      "For those who love Tech! We are GeekPie Association from ShanghaiTech University.",
+  },
   alternates: {
     types: {
       "application/rss+xml": [
@@ -47,7 +65,7 @@ export default function RootLayout({
   return (
     <html lang="zh-cn" suppressHydrationWarning>
       <body
-        className={`${montserrat.className} antialiased relative flex flex-col justify-center items-stretch`}
+        className={`${montserrat.className} ${montserrat.variable} antialiased relative flex flex-col justify-center items-stretch`}
       >
         <ThemeProvider
           attribute="class"
@@ -57,15 +75,25 @@ export default function RootLayout({
           themes={["light", "dark", "system"]}
           value={{ light: "light", dark: "dark" }}
         >
-          <header className="sticky top-0 z-40 p-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="max-w-5xl mx-auto flex justify-between items-center">
-              <Link className="min-w-fit hidden md:block" href="/">
-                <GeekPie_ className="min-h-[2rem] max-h-[2rem]" />
-              </Link>
-              <NavMenu className="" />
-            </div>
-          </header>
           <ViewTransitions>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:ring-2 focus:ring-ring"
+            >
+              跳转到主内容
+            </a>
+            <header className="sticky top-0 z-40 p-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+              <div className="max-w-5xl mx-auto flex justify-between items-center">
+                <Link
+                  className="min-w-fit hidden md:block"
+                  href="/"
+                  aria-label="GeekPie_ 首页"
+                >
+                  <GeekPie_ className="min-h-[2rem] max-h-[2rem]" />
+                </Link>
+                <NavMenu className="" />
+              </div>
+            </header>
             {children}
           <footer className="nav-footer flex items-center justify-center w-full p-5 border-t bg-transparent backdrop-blur-sm">
             <Footer7

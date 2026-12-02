@@ -4,7 +4,6 @@ import React, { forwardRef, useRef } from "react";
 
 import { cn } from "@/lib/utils";
 import { AnimatedBeam } from "@/components/magicui/animated-beam";
-import cs from "classnames";
 import { BsAmd } from "react-icons/bs";
 import { FcGoogle } from "react-icons/fc";
 
@@ -39,7 +38,7 @@ export function Companies({ className }: { className?: string }) {
 
   return (
     <div
-      className={cs(
+      className={cn(
         "flex h-[300px] w-full items-center justify-center overflow-hidden px-10",
         className,
       )}
@@ -125,6 +124,10 @@ const Icons = {
     <img
       src="/com/nvidia.png"
       alt="Nvidia Logo"
+      width={85}
+      height={85}
+      loading="lazy"
+      decoding="async"
       className="rounded-full scale-125"
     />
   ),
@@ -132,6 +135,10 @@ const Icons = {
     <img
       src="/geekpie_icon.png"
       alt="GeekPie Logo"
+      width={200}
+      height={200}
+      loading="lazy"
+      decoding="async"
       className="rounded-full scale-125"
     />
   ),
@@ -139,13 +146,25 @@ const Icons = {
     <img
       src="/com/jump.png"
       alt="JumpTrading Logo"
+      width={180}
+      height={180}
+      loading="lazy"
+      decoding="async"
       className="rounded-full scale-150"
     />
   ),
-  google: () => <FcGoogle />,
+  google: () => <FcGoogle aria-hidden="true" />,
   sixie: () => (
-    <img src="/com/sixie.png" alt="Sixie Capital Logo" className="" />
+    <img
+      src="/com/sixie.png"
+      alt="Sixie Capital Logo"
+      width={80}
+      height={80}
+      loading="lazy"
+      decoding="async"
+      className=""
+    />
   ),
   deemos: () => <span className="text-xs scale-75 font-bold">Deemos</span>,
-  amd: () => <BsAmd />,
+  amd: () => <BsAmd aria-hidden="true" />,
 };

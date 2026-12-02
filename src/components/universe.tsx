@@ -5,7 +5,7 @@ import { Particles } from "@/components/magicui/particles";
 import { COBEOptions } from "cobe";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const GLOBE_CONFIG: COBEOptions = {
   width: 800,
@@ -23,16 +23,17 @@ const GLOBE_CONFIG: COBEOptions = {
   markerColor: [251 / 255, 100 / 255, 21 / 255],
   glowColor: [1, 1, 1],
   markers: [
-    { location: [14.5995, 120.9842], size: 0.03 },
-    { location: [19.076, 72.8777], size: 0.1 },
-    { location: [23.8103, 90.4125], size: 0.05 },
-    { location: [30.0444, 31.2357], size: 0.07 },
-    { location: [39.9042, 116.4074], size: 0.08 },
-    { location: [-23.5505, -46.6333], size: 0.1 },
-    { location: [19.4326, -99.1332], size: 0.1 },
-    { location: [40.7128, -74.006], size: 0.1 },
-    { location: [34.6937, 135.5022], size: 0.05 },
-    { location: [41.0082, 28.9784], size: 0.06 },
+    { location: [31.1794, 121.5906], size: 0.12 }, // Shanghai / ShanghaiTech
+    { location: [39.9042, 116.4074], size: 0.08 }, // Beijing
+    { location: [37.4275, -122.1697], size: 0.1 }, // Bay Area (Stanford / UCB)
+    { location: [40.102, -88.2272], size: 0.08 }, // UIUC
+    { location: [43.6629, -79.3957], size: 0.08 }, // Toronto
+    { location: [40.7128, -74.006], size: 0.08 }, // New York
+    { location: [42.278, -83.7382], size: 0.06 }, // Ann Arbor (UMich)
+    { location: [22.3193, 114.1694], size: 0.07 }, // Hong Kong
+    { location: [56.3398, -2.7967], size: 0.05 }, // St Andrews
+    { location: [48.1351, 11.582], size: 0.05 }, // Munich
+    { location: [35.6762, 139.6503], size: 0.06 }, // Tokyo
   ],
 };
 
@@ -43,6 +44,23 @@ export default function Universe() {
   useEffect(() => {
     setColor(resolvedTheme === "dark" ? "#ffffff" : "#000000");
   }, [resolvedTheme]);
+
+  const globeConfig = useMemo<COBEOptions>(
+    () => ({
+      ...GLOBE_CONFIG,
+      ...(resolvedTheme === "dark"
+        ? {
+            baseColor: [0x3c / 0xff, 0x3c / 0xff, 0x3c / 0xff],
+            markerColor: [1, 1, 1],
+            glowColor: [1, 1, 1],
+            diffuse: 2.2,
+            dark: 1,
+            mapBrightness: 10,
+          }
+        : {}),
+    }),
+    [resolvedTheme],
+  );
 
   return (
     <>
@@ -64,19 +82,7 @@ export default function Universe() {
       />
       <Globe
         className="mt-[70vh] lg:mt-40 mr-auto lg:mr-0 -z-10 max-w-2/3"
-        config={{
-          ...GLOBE_CONFIG,
-          ...(resolvedTheme === "dark"
-            ? {
-                baseColor: [0x3c / 0xff, 0x3c / 0xff, 0x3c / 0xff],
-                markerColor: [1, 1, 1],
-                glowColor: [1, 1, 1],
-                diffuse: 2.2,
-                dark: 1,
-                mapBrightness: 10,
-              }
-            : {}),
-        }}
+        config={globeConfig}
       />
     </>
   );

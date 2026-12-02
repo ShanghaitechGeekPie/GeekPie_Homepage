@@ -1,6 +1,6 @@
 import { TextAnimate } from "@/components/magicui/text-animate";
 import { isotonic } from "@/components/localfont";
-import cs from "classnames";
+import { cn } from "@/lib/utils";
 import { BentoAbout } from "@/components/bento";
 import { RetroGrid } from "@/components/contact";
 import Universe from "@/components/universe";
@@ -9,10 +9,10 @@ import { RecentPosts } from "@/components/recent-posts";
 export default function Home() {
   return (
     <>
-      <main className="flex-1 -mt-5">
+      <main id="main-content" className="flex-1 -mt-5">
         <div
-          className={cs(
-            "flex flex-col items-between justify-center min-h-screen max-h-screen p-5 lg:p-24 relative overflow-clip",
+          className={cn(
+            "flex flex-col justify-center min-h-dvh p-5 lg:p-24 relative overflow-clip",
             "[mask-image:linear-gradient(to_top,transparent_0%,#000_10%)]",
           )}
           style={{ paddingTop: 0 }}
@@ -21,15 +21,17 @@ export default function Home() {
             <Universe />
             <TextAnimate
               animation="blurInUp"
-              as="h2"
+              as="p"
+              once
               className="scroll-m-20 text-5xl font-extrabold tracking-tight lg:text-8xl"
             >
               For those
             </TextAnimate>
             <TextAnimate
               animation="blurInUp"
-              as="h2"
+              as="p"
               delay={0.25}
+              once
               className="scroll-m-20 text-5xl font-extrabold tracking-tight lg:text-8xl mb-3"
             >
               who love Tech
@@ -37,8 +39,9 @@ export default function Home() {
             <TextAnimate
               animation="blurInUp"
               delay={0.5}
+              once
               as="h1"
-              className={cs(
+              className={cn(
                 isotonic.className,
                 "text-2xl font-bold tracking-tight lg:text-4xl",
               )}
