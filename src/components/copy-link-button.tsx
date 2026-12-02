@@ -8,6 +8,7 @@ export function CopyLinkButton({
   path,
   label = "复制链接",
   copiedLabel = "已复制",
+  srSuffix,
   variant = "outline",
   size = "default",
   className,
@@ -15,6 +16,7 @@ export function CopyLinkButton({
   path: string;
   label?: string;
   copiedLabel?: string;
+  srSuffix?: string;
   variant?: "outline" | "ghost" | "secondary" | "default";
   size?: "sm" | "default" | "icon";
   className?: string;
@@ -58,11 +60,13 @@ export function CopyLinkButton({
         <>
           <Check className="h-4 w-4 text-green-500" aria-hidden="true" />
           <span>{copiedLabel}</span>
+          {srSuffix && <span className="sr-only">{srSuffix}</span>}
         </>
       ) : (
         <>
           <Copy className="h-4 w-4" aria-hidden="true" />
           <span>{label}</span>
+          {srSuffix && <span className="sr-only">{srSuffix}</span>}
         </>
       )}
     </Button>
