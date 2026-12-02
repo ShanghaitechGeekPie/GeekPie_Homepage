@@ -30,9 +30,26 @@ export function Services({ className }: { className: string }) {
 const Icons = {
   mirror: () => <span className="text-xl font-bold">Mirror</span>,
   opentech: () => (
-    <img src="/assets/opentech.png" alt="OpenTech" className="rounded-full" />
+    <img
+      src="/assets/opentech.png"
+      alt="OpenTech"
+      width={417}
+      height={417}
+      loading="lazy"
+      decoding="async"
+      className="rounded-full"
+    />
   ),
-  cb: () => <img src="/assets/coursebench.svg" alt="CourseBench" />,
+  cb: () => (
+    <img
+      src="/assets/coursebench.svg"
+      alt="CourseBench"
+      width={561}
+      height={505}
+      loading="lazy"
+      decoding="async"
+    />
+  ),
   prettier: () => (
     <span className="text-xl leading-none font-bold bg-clip-text text-transparent bg-[linear-gradient(90deg,#7bb4e6,#e6c944,#f3b6cd)]">
       Course
@@ -40,10 +57,46 @@ const Icons = {
       Prettier
     </span>
   ),
-  hpc: () => <img src="/assets/geekpie-hpc-logo.png" alt="GeekPie HPC" />,
-  aoscc: () => <img src="/assets/aosc.png" alt="AOSCC" />,
+  hpc: () => (
+    <img
+      src="/assets/geekpie-hpc-logo.png"
+      alt="GeekPie HPC"
+      width={256}
+      height={127}
+      loading="lazy"
+      decoding="async"
+    />
+  ),
+  aoscc: () => (
+    <img
+      src="/assets/aosc.png"
+      alt="AOSCC"
+      width={257}
+      height={257}
+      loading="lazy"
+      decoding="async"
+    />
+  ),
   asfr: () => <span className="text-xl font-bold">ASFR</span>,
-  run: () => <img src="/assets/run.svg" alt="Run" />,
+  run: () => (
+    <img
+      src="/assets/run.svg"
+      alt="Run"
+      width={560}
+      height={560}
+      loading="lazy"
+      decoding="async"
+    />
+  ),
   lug: () => <span className="text-xl font-bold">LUG</span>,
-  hydro: () => <img src="/assets/hydro.png" alt="Hydro" />,
+  hydro: () => (
+    <img
+      src="/assets/hydro.png"
+      alt="Hydro"
+      width={192}
+      height={192}
+      loading="lazy"
+      decoding="async"
+    />
+  ),
 };

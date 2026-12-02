@@ -20,7 +20,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { type } = await params;
   return {
-    title: `${type.charAt(0).toUpperCase() + type.slice(1)} Posts | GeekPie Club`,
+    title: type === "event" ? "极客活动" : "极客日志",
     description:
       `Explore the latest ${type} posts from GeekPie Association at ShanghaiTech University.`,
   };
@@ -49,23 +49,27 @@ export default async function PostTypePage(props: {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild className="nav-home">
-                <Link href="/">Home</Link>
+                <Link href="/">首页</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild className="nav-posts">
-                <Link href="/posts">Posts</Link>
+                <Link href="/posts">活动与博客</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="capitalize">{type}</BreadcrumbPage>
+              <BreadcrumbPage>
+                {type === "event" ? "极客活动" : "极客日志"}
+              </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <PostListWithFilter allPosts={allPosts} allTags={allTags} type={type} />
+      <main id="main-content">
+        <PostListWithFilter allPosts={allPosts} allTags={allTags} type={type} />
+      </main>
     </>
   );
 }

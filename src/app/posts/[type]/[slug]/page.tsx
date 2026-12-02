@@ -1,10 +1,15 @@
-import { getPostData, getAllPostIds, PostType } from "@/lib/posts";
+import {
+  getPostData,
+  getAllPostIds,
+  POST_CATEGORY_LABELS,
+  formatPostDate,
+  PostType,
+} from "@/lib/posts";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import { remarkRewriteAssets } from "@/lib/remark-rewrite-assets";
 import { notFound } from "next/navigation";
-import { format } from "date-fns";
 import { extractHeadings } from "@/lib/toc";
 import { TableOfContents } from "@/components/post/toc";
 import { TagsList } from "@/components/post/tags";
@@ -14,6 +19,7 @@ import rehypePrettyCode, { Options } from "rehype-pretty-code";
 import rehypeGithubAlert from "rehype-github-alert";
 import { CodeBlock } from "@/components/mdx/code-block";
 import type { Metadata } from "next";
+import type { ImgHTMLAttributes } from "react";
 import { getDescription } from "@/lib/utils";
 // import Link from "next/link";
 import { Link } from  "next-view-transitions";
@@ -27,9 +33,13 @@ import {
 } from "@/components/ui/breadcrumb";
 import Comments from "@/components/post/comments";
 
+const EMPTY_PLACEHOLDER_SLUG = "__placeholder__";
+
 export async function generateStaticParams() {
   const paths = getAllPostIds();
-  return paths;
+  return paths.length > 0
+    ? paths
+    : [{ type: "blog", slug: EMPTY_PLACEHOLDER_SLUG }];
 }
 
 export async function generateMetadata({
@@ -43,15 +53,19 @@ export async function generateMetadata({
     notFound();
   }
 
+  if (slug === EMPTY_PLACEHOLDER_SLUG) {
+    return { title: "Posts", robots: { index: false, follow: false } };
+  }
+
   let postData;
   try {
     postData = await getPostData(type as PostType, slug);
-  } catch (e) {
+  } catch {
     notFound();
   }
 
   return {
-    title: `${postData.title} | GeekPie Club`,
+    title: postData.title,
     description: getDescription(postData.content, postData.summary, 160),
   };
 }
@@ -67,10 +81,21 @@ export default async function Post({
     notFound();
   }
 
+  if (slug === EMPTY_PLACEHOLDER_SLUG) {
+    return (
+      <main
+        id="main-content"
+        className="container mx-auto py-12 px-4 text-center text-muted-foreground"
+      >
+        暂无文章内容。
+      </main>
+    );
+  }
+
   let postData;
   try {
     postData = await getPostData(type as PostType, slug);
-  } catch (e) {
+  } catch {
     notFound();
   }
 
@@ -79,24 +104,34 @@ export default async function Post({
   const prettyCodeOptions: Options = {
     theme: "github-dark",
     keepBackground: false,
-    onVisitLine(node: any) {
+    onVisitLine(node) {
       // 防止空行塌陷
       if (node.children.length === 0) {
         node.children = [{ type: "text", value: " " }];
       }
     },
-    onVisitHighlightedLine(node: any) {
+    onVisitHighlightedLine(node) {
       node.properties.className?.push("bg-zinc-800 border-l-2 border-blue-500");
     },
   };
 
   const components = {
     pre: CodeBlock, // 将 markdown 中的 pre 标签替换为我们的 CodeBlock 组件
-    img: (props: any) => (
+    img: (props: ImgHTMLAttributes<HTMLImageElement>) => (
       <span className="my-8 flex flex-col items-center not-prose">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <a href={props.src} target="_blank" rel="noopener noreferrer">
-          <img {...props} className="rounded-lg border border-border hover:opacity-80 hover:shadow-lg transition-all duration-200" />
+        <a
+          href={typeof props.src === "string" ? props.src : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            {...props}
+            alt={props.alt || ""}
+            loading="lazy"
+            decoding="async"
+            className="rounded-lg border border-border hover:opacity-80 hover:shadow-lg transition-all duration-200"
+          />
         </a>
         {props.alt && (
           <span className="mt-3 text-sm text-muted-foreground text-center block">
@@ -114,20 +149,20 @@ export default async function Post({
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild className="nav-home">
-                <Link href="/">Home</Link>
+                <Link href="/">首页</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild className="nav-posts">
-                <Link href="/posts">Posts</Link>
+                <Link href="/posts">活动与博客</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild className="nav-post-type">
-                <Link href={`/posts/${type}`} className="capitalize">
-                  {type}
+                <Link href={`/posts/${type}`}>
+                  {type === "event" ? "极客活动" : "极客日志"}
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -146,20 +181,45 @@ export default async function Post({
             <TableOfContents headings={headings} />
             <div>
               <h3 className="text-sm font-semibold mb-2 text-muted-foreground">
-                Tags
+                标签
               </h3>
               <TagsList tags={postData.tags || []} type={type as PostType} />
             </div>
           </div>
         </aside>
 
-        <main className="lg:col-span-3 order-2">
+        <main id="main-content" className="lg:col-span-3 order-2">
           <article className="prose dark:prose-invert max-w-4xl">
             <h1 className="text-3xl font-bold mb-4">{postData.title}</h1>
-            <div className="text-sm text-gray-500 mb-8 flex gap-4">
-              <span>{format(new Date(postData.date), "MMMM d, yyyy")}</span>
-              {postData.author && <span>By {postData.author}</span>}
+            <div className="not-prose text-sm text-muted-foreground mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {postData.category && POST_CATEGORY_LABELS[postData.category] && (
+                <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  {POST_CATEGORY_LABELS[postData.category]}
+                </span>
+              )}
+              <span>{formatPostDate(postData.date)}</span>
+              {postData.author && <span>作者：{postData.author}</span>}
             </div>
+
+            {postData.source && (
+              <div className="not-prose mb-6 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+                本文改编 / 转载自：
+                {postData.sourceUrl ? (
+                  <a
+                    href={postData.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                  >
+                    {postData.source}
+                  </a>
+                ) : (
+                  <span className="font-medium text-foreground">
+                    {postData.source}
+                  </span>
+                )}
+              </div>
+            )}
 
             {postData.draft && (
               <div className="not-prose mb-8 p-4 border-l-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-200 rounded-r-lg flex items-start gap-3">
@@ -200,7 +260,7 @@ export default async function Post({
 
           <div className="lg:hidden mt-8 border-t pt-4">
             <h3 className="text-sm font-semibold mb-2 text-muted-foreground">
-              Tags
+              标签
             </h3>
             <TagsList tags={postData.tags || []} type={type as PostType} />
           </div>

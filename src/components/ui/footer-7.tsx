@@ -1,7 +1,11 @@
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
 import { Link } from "next-view-transitions";
 import React from "react";
-import { FaFacebook, FaInstagram, FaLinkedin, FaTwitter } from "react-icons/fa";
 
 interface Footer7Props {
   logo?: {
@@ -27,60 +31,18 @@ interface Footer7Props {
   }>;
 }
 
-const defaultSections = [
-  {
-    title: "Product",
-    links: [
-      { name: "Overview", href: "#" },
-      { name: "Pricing", href: "#" },
-      { name: "Marketplace", href: "#" },
-      { name: "Features", href: "#" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { name: "About", href: "#" },
-      { name: "Team", href: "#" },
-      { name: "Blog", href: "#" },
-      { name: "Careers", href: "#" },
-    ],
-  },
-  {
-    title: "Resources",
-    links: [
-      { name: "Help", href: "#" },
-      { name: "Sales", href: "#" },
-      { name: "Advertise", href: "#" },
-      { name: "Privacy", href: "#" },
-    ],
-  },
-];
-
-const defaultSocialLinks = [
-  { icon: <FaInstagram className="size-5" />, href: "#", label: "Instagram" },
-  { icon: <FaFacebook className="size-5" />, href: "#", label: "Facebook" },
-  { icon: <FaTwitter className="size-5" />, href: "#", label: "Twitter" },
-  { icon: <FaLinkedin className="size-5" />, href: "#", label: "LinkedIn" },
-];
-
-const defaultLegalLinks = [
-  { name: "Terms and Conditions", href: "#" },
-  { name: "Privacy Policy", href: "#" },
-];
-
 export const Footer7 = ({
   logo = {
-    url: "https://www.shadcnblocks.com",
-    src: "https://www.shadcnblocks.com/images/block/logos/shadcnblockscom-icon.svg",
-    alt: "logo",
-    title: "Shadcnblocks.com",
+    url: "https://geekpie.club",
+    src: "/geekpie_Logo.svg",
+    alt: "GeekPie_",
+    title: "Association",
   },
-  sections = defaultSections,
-  description = "A collection of components for your startup business or side project.",
-  socialLinks = defaultSocialLinks,
-  copyright = "© 2024 Shadcnblocks.com. All rights reserved.",
-  legalLinks = defaultLegalLinks,
+  sections = [],
+  description = "",
+  socialLinks = [],
+  copyright = "",
+  legalLinks = [],
 }: Footer7Props) => {
   return (
     <section className="py-32">
@@ -94,7 +56,11 @@ export const Footer7 = ({
                   src={logo.src}
                   alt={logo.alt}
                   title={logo.title}
-                  className="h-8 dark:invert-0 invert-100"
+                  width={289}
+                  height={77}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-8 w-auto dark:invert-0 invert-100"
                 />
               </a>
               <h2 className="text-xl font-semibold">{logo.title}</h2>
@@ -102,53 +68,88 @@ export const Footer7 = ({
             <p className="max-w-[70%] text-sm text-muted-foreground">
               {description}
             </p>
-            <ul className="flex items-center space-x-6 text-muted-foreground">
-              {socialLinks.map((social, idx) => (
-                <li key={idx} className="font-medium hover:text-primary transition-colors">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <a href={social.href} aria-label={social.label}>
-                        {social.icon}
-                      </a>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      <p>{social.label}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </li>
-              ))}
-            </ul>
+            <TooltipProvider>
+              <ul className="flex items-center space-x-6 text-muted-foreground">
+                {socialLinks.map((social, idx) => {
+                  const isExternal = /^https?:\/\//.test(social.href);
+                  return (
+                    <li
+                      key={idx}
+                      className="font-medium hover:text-primary transition-colors"
+                    >
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <a
+                            href={social.href}
+                            aria-label={social.label}
+                            target={isExternal ? "_blank" : undefined}
+                            rel={isExternal ? "noopener noreferrer" : undefined}
+                          >
+                            <span aria-hidden="true">{social.icon}</span>
+                          </a>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          <p>{social.label}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </li>
+                  );
+                })}
+              </ul>
+            </TooltipProvider>
           </div>
           <div className="grid w-full gap-6 md:grid-cols-3 lg:gap-20">
             {sections.map((section, sectionIdx) => (
               <div key={sectionIdx}>
                 <h3 className="mb-4 font-bold">{section.title}</h3>
                 <ul className="space-y-3 text-sm text-muted-foreground">
-                  {section.links.map((link, linkIdx) => (
-                    <li
-                      key={linkIdx}
-                      className="font-medium hover:text-primary transition-colors"
-                    >
-                      <Link
-                        href={link.href}
-                        aria-label={`${link.name} - ${link.description || ""}`}
-                        title={`${link.name} - ${link.description || ""}`}
+                  {section.links.map((link, linkIdx) => {
+                    const isInternalPage =
+                      link.href.startsWith("/") &&
+                      !link.href.startsWith("/api/") &&
+                      !link.href.endsWith(".xml");
+                    return (
+                      <li
+                        key={linkIdx}
+                        className="font-medium hover:text-primary transition-colors"
                       >
-                        {link.name}
-                      </Link>
-                    </li>
-                  ))}
+                        {isInternalPage ? (
+                          <Link
+                            href={link.href}
+                            title={link.description || undefined}
+                          >
+                            {link.name}
+                          </Link>
+                        ) : (
+                          <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={link.description || undefined}
+                          >
+                            {link.name}
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
           </div>
         </div>
         <div className="mt-8 flex flex-col justify-between gap-4 border-t py-8 text-xs font-medium text-muted-foreground md:flex-row md:items-center md:text-left">
-          <p className="order-2 lg:order-1">{copyright}</p>
+          <p className="order-2 md:order-1">{copyright}</p>
           <ul className="order-1 flex flex-col gap-2 md:order-2 md:flex-row">
             {legalLinks.map((link, idx) => (
               <li key={idx} className="hover:text-primary">
-                <a href={link.href}> {link.name}</a>
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.name}
+                </a>
               </li>
             ))}
           </ul>

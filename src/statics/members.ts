@@ -120,7 +120,7 @@ export const alumni = [
     url: "https://www.linkedin.com/in/xiezhq/",
   },
   {
-    image: "/assets/profile_photos/xizhao.png",
+    image: "/assets/profile_photos/xizhao.webp",
     title: "Xiting Zhao",
     subtitle: "博士研究生 @ 上海科技大学",
     handle: "2019",
@@ -149,7 +149,7 @@ export const alumni = [
     url: "https://www.linkedin.com/in/%E6%B3%BD%E6%B5%A9-%E8%B5%B5-08463a167/",
   },
   {
-    image: "/assets/profile_photos/yjing.png",
+    image: "/assets/profile_photos/yjing.webp",
     title: "Yuzhuo Jing",
     subtitle: "Ph.D. student @ University of Michigan",
     handle: "2020",
@@ -281,14 +281,14 @@ export const alumni = [
     url: "https://www.linkedin.com/in/zheye/",
   },
   {
-    image: "/assets/profile_photos/jdu.png",
+    image: "/assets/profile_photos/jdu.webp",
     title: "Jiaying Du",
     subtitle: "Creator @ Bilibili",
     handle: "2026",
     url: "https://space.bilibili.com/11000198",
   },
   {
-    image: "/assets/profile_photos/lhuang.jpg",
+    image: "/assets/profile_photos/lhuang.webp",
     title: "Lei Huang",
     subtitle: "MS Student @ UIUC",
     handle: "2025",
@@ -310,7 +310,7 @@ export const alumni = [
     url: "https://teafrogsf.github.io/",
   },
   {
-    image: "/assets/profile_photos/ymzhang.png",
+    image: "/assets/profile_photos/ymzhang.webp",
     title: "Yiming Chen",
     subtitle: "硕士研究生 @ 中国科学院大学",
     handle: "2025",
@@ -332,7 +332,7 @@ export const alumni = [
     url: "https://github.com/wenxuanjun",
   },
   {
-    image: "/assets/profile_photos/yzhang.png",
+    image: "/assets/profile_photos/yzhang.webp",
     title: "Yichi Zhang",
     subtitle: "Software Engineer @ 九坤投资",
     handle: "2025",

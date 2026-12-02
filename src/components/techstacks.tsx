@@ -1,5 +1,5 @@
 import { Marquee } from "@/components/magicui/marquee";
-import cs from "classnames";
+import { cn } from "@/lib/utils";
 import { FaBoxesPacking, FaReact, FaRust } from "react-icons/fa6";
 import { RiNextjsFill } from "react-icons/ri";
 import {
@@ -56,38 +56,56 @@ const techStacks = [
 const competitions = [
   {
     name: "ICPC",
-    src: "/com/icpc.ico",
+    src: "/com/icpc.png",
+    width: 94,
+    height: 94,
   },
   {
     name: "SC24",
     src: "/com/sc24.svg",
+    width: 196,
+    height: 74,
   },
   {
     name: "HPC Game",
     src: "/com/hpcgame.svg",
+    width: 81,
+    height: 48,
   },
   {
     name: "CCPC",
     src: "/com/ccpc.png",
+    width: 189,
+    height: 189,
   },
   {
     name: "ASC",
     src: "/com/asc.png",
+    width: 391,
+    height: 182,
   },
 ];
 
 export function TechStacks({ className }: { className?: string }) {
   return (
-    <div className={cs(className, "transition-all hover:blur-xs h-full")}>
-      <Marquee className={cs("opacity-50")} reverse>
+    <div className={cn(className, "transition-all hover:blur-xs h-full")}>
+      <Marquee className="opacity-50" reverse>
         {competitions.map((comp, index) => (
           <div key={index}>
-            <img src={comp.src} alt={comp.name} className="h-15 w-fit" />
+            <img
+              src={comp.src}
+              alt={comp.name}
+              width={comp.width}
+              height={comp.height}
+              loading="lazy"
+              decoding="async"
+              className="h-15 w-fit"
+            />
             <p className="text-center font-bold">{comp.name}</p>
           </div>
         ))}
       </Marquee>
-      <Marquee className={cs("opacity-10")}>
+      <Marquee className="opacity-30">
         {techStacks.map((stack, index) => (
           <div key={index}>
             {stack.src}

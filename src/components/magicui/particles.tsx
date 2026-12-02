@@ -73,16 +73,55 @@ export const Particles: React.FC<ParticlesProps> = ({
   const mousePositionRef = useRef<MousePosition>({ x: 0, y: 0 });
   const mouse = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const canvasSize = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const rectRef = useRef<DOMRect | null>(null);
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio : 1;
   const rafID = useRef<number | null>(null);
   const resizeTimeout = useRef<NodeJS.Timeout | null>(null);
+  const didMountRef = useRef(false);
+  const isInViewRef = useRef(true);
+  const isReducedMotionRef = useRef(false);
+
+  const stopAnimation = () => {
+    if (rafID.current != null) {
+      window.cancelAnimationFrame(rafID.current);
+      rafID.current = null;
+    }
+  };
+
+  const syncAnimation = () => {
+    if (
+      isReducedMotionRef.current ||
+      !isInViewRef.current ||
+      document.hidden
+    ) {
+      stopAnimation();
+      if (isReducedMotionRef.current) {
+        drawStaticParticles();
+      }
+      return;
+    }
+
+    if (rafID.current === null) {
+      animate();
+    }
+  };
 
   useEffect(() => {
     if (canvasRef.current) {
       context.current = canvasRef.current.getContext("2d");
     }
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    isReducedMotionRef.current = reducedMotion.matches;
+
     initCanvas();
-    animate();
+    syncAnimation();
+
+    const updateRect = () => {
+      if (canvasRef.current) {
+        rectRef.current = canvasRef.current.getBoundingClientRect();
+      }
+    };
 
     const handleResize = () => {
       if (resizeTimeout.current) {
@@ -90,6 +129,7 @@ export const Particles: React.FC<ParticlesProps> = ({
       }
       resizeTimeout.current = setTimeout(() => {
         initCanvas();
+        syncAnimation();
       }, 200);
     };
 
@@ -98,23 +138,50 @@ export const Particles: React.FC<ParticlesProps> = ({
       onMouseMove();
     };
 
+    const handleVisibilityChange = () => {
+      syncAnimation();
+    };
+
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      isReducedMotionRef.current = event.matches;
+      syncAnimation();
+    };
+
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      isInViewRef.current = entry?.isIntersecting ?? false;
+      syncAnimation();
+    });
+    if (canvasContainerRef.current) {
+      intersectionObserver.observe(canvasContainerRef.current);
+    }
+
+    reducedMotion.addEventListener("change", handleMotionChange);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("resize", handleResize);
-    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("scroll", updateRect, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
     return () => {
-      if (rafID.current != null) {
-        window.cancelAnimationFrame(rafID.current);
-      }
+      stopAnimation();
       if (resizeTimeout.current) {
         clearTimeout(resizeTimeout.current);
       }
+      intersectionObserver.disconnect();
+      reducedMotion.removeEventListener("change", handleMotionChange);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", updateRect);
       window.removeEventListener("mousemove", handleMouseMove);
     };
   }, [color]);
 
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     initCanvas();
+    syncAnimation();
   }, [refresh]);
 
   const initCanvas = () => {
@@ -123,8 +190,8 @@ export const Particles: React.FC<ParticlesProps> = ({
   };
 
   const onMouseMove = () => {
-    if (canvasRef.current) {
-      const rect = canvasRef.current.getBoundingClientRect();
+    if (rectRef.current) {
+      const rect = rectRef.current;
       const { w, h } = canvasSize.current;
       const x = mousePositionRef.current.x - rect.left - w / 2;
       const y = mousePositionRef.current.y - rect.top - h / 2;
@@ -145,14 +212,10 @@ export const Particles: React.FC<ParticlesProps> = ({
       canvasRef.current.height = canvasSize.current.h * dpr;
       canvasRef.current.style.width = `${canvasSize.current.w}px`;
       canvasRef.current.style.height = `${canvasSize.current.h}px`;
-      context.current.scale(dpr, dpr);
+      context.current.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rectRef.current = canvasRef.current.getBoundingClientRect();
 
-      // Clear existing particles and create new ones with exact quantity
       circles.current = [];
-      for (let i = 0; i < quantity; i++) {
-        const circle = circleParams();
-        drawCircle(circle);
-      }
     }
   };
 
@@ -212,11 +275,23 @@ export const Particles: React.FC<ParticlesProps> = ({
 
   const drawParticles = () => {
     clearContext();
+    circles.current = [];
     const particleCount = quantity;
     for (let i = 0; i < particleCount; i++) {
       const circle = circleParams();
+      if (isReducedMotionRef.current) {
+        circle.alpha = circle.targetAlpha;
+      }
       drawCircle(circle);
     }
+  };
+
+  const drawStaticParticles = () => {
+    clearContext();
+    circles.current.forEach((circle) => {
+      circle.alpha = circle.targetAlpha;
+      drawCircle(circle, true);
+    });
   };
 
   const remapValue = (
@@ -232,6 +307,15 @@ export const Particles: React.FC<ParticlesProps> = ({
   };
 
   const animate = () => {
+    if (
+      isReducedMotionRef.current ||
+      !isInViewRef.current ||
+      document.hidden
+    ) {
+      rafID.current = null;
+      return;
+    }
+
     clearContext();
     circles.current.forEach((circle: Circle, i: number) => {
       // Handle the alpha value
@@ -262,8 +346,6 @@ export const Particles: React.FC<ParticlesProps> = ({
         (mouse.current.y / (staticity / circle.magnetism) - circle.translateY) /
         ease;
 
-      drawCircle(circle, true);
-
       // circle gets out of the canvas
       if (
         circle.x < -circle.size ||
@@ -271,11 +353,11 @@ export const Particles: React.FC<ParticlesProps> = ({
         circle.y < -circle.size ||
         circle.y > canvasSize.current.h + circle.size
       ) {
-        // remove the circle from the array
-        circles.current.splice(i, 1);
-        // create a new circle
         const newCircle = circleParams();
-        drawCircle(newCircle);
+        circles.current[i] = newCircle;
+        drawCircle(newCircle, true);
+      } else {
+        drawCircle(circle, true);
       }
     });
     rafID.current = window.requestAnimationFrame(animate);

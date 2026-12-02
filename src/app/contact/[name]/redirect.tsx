@@ -15,8 +15,8 @@ export function ContactRedirect({ target }: { target?: string }) {
   }, [target, router]);
 
   return (
-    <div className="flex items-center justify-center min-h-[50vh]">
+    <main id="main-content" className="flex items-center justify-center min-h-[50vh]">
       <p className="text-muted-foreground">Redirecting...</p>
-    </div>
+    </main>
   );
 }

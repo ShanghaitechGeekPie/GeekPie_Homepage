@@ -63,8 +63,8 @@ interface DotPatternProps extends React.SVGProps<SVGSVGElement> {
 export function DotPattern({
   width = 16,
   height = 16,
-  // x = 0,
-  // y = 0,
+  x = 0,
+  y = 0,
   cx = 1,
   cy = 1,
   cr = 1,
@@ -75,8 +75,17 @@ export function DotPattern({
   const id = useId();
   const containerRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
+    if (!glow) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(motionQuery.matches);
+    const onMotionChange = (e: MediaQueryListEvent) =>
+      setPrefersReducedMotion(e.matches);
+    motionQuery.addEventListener("change", onMotionChange);
+
     const updateDimensions = () => {
       if (containerRef.current) {
         const { width, height } = containerRef.current.getBoundingClientRect();
@@ -86,26 +95,60 @@ export function DotPattern({
 
     updateDimensions();
     window.addEventListener("resize", updateDimensions);
-    return () => window.removeEventListener("resize", updateDimensions);
-  }, []);
+    return () => {
+      motionQuery.removeEventListener("change", onMotionChange);
+      window.removeEventListener("resize", updateDimensions);
+    };
+  }, [glow]);
 
-  const dots = Array.from(
-    {
-      length:
-        Math.ceil(dimensions.width / width) *
-        Math.ceil(dimensions.height / height),
-    },
-    (_, i) => {
-      const col = i % Math.ceil(dimensions.width / width);
-      const row = Math.floor(i / Math.ceil(dimensions.width / width));
-      return {
-        x: col * width + cx,
-        y: row * height + cy,
-        delay: Math.random() * 5,
-        duration: Math.random() * 3 + 2,
-      };
-    },
-  );
+  if (!glow) {
+    return (
+      <svg
+        ref={containerRef}
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 h-full w-full text-neutral-400/80",
+          className,
+        )}
+        {...props}
+      >
+        <defs>
+          <pattern
+            id={`${id}-pattern`}
+            width={width}
+            height={height}
+            patternUnits="userSpaceOnUse"
+            patternContentUnits="userSpaceOnUse"
+            x={x}
+            y={y}
+          >
+            <circle cx={cx} cy={cy} r={cr} fill="currentColor" />
+          </pattern>
+        </defs>
+        <rect
+          width="100%"
+          height="100%"
+          strokeWidth={0}
+          fill={`url(#${id}-pattern)`}
+        />
+      </svg>
+    );
+  }
+
+  const cols = Math.ceil(dimensions.width / width);
+  const rows = Math.ceil(dimensions.height / height);
+  const dots = Array.from({ length: cols * rows }, (_, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    return {
+      x: col * width + cx,
+      y: row * height + cy,
+      delay: ((col * 7 + row * 13) % 50) / 10,
+      duration: 2 + ((col * 3 + row * 11) % 30) / 10,
+    };
+  });
+
+  const animateGlow = glow && !prefersReducedMotion;
 
   return (
     <svg
@@ -129,19 +172,19 @@ export function DotPattern({
           cx={dot.x}
           cy={dot.y}
           r={cr}
-          fill={glow ? `url(#${id}-gradient)` : "currentColor"}
+          fill={`url(#${id}-gradient)`}
           className="text-neutral-400/80"
-          initial={glow ? { opacity: 0.4, scale: 1 } : {}}
+          initial={animateGlow ? { opacity: 0.4, scale: 1 } : { opacity: 0.6 }}
           animate={
-            glow
+            animateGlow
               ? {
                   opacity: [0.4, 1, 0.4],
                   scale: [1, 1.5, 1],
                 }
-              : {}
+              : undefined
           }
           transition={
-            glow
+            animateGlow
               ? {
                   duration: dot.duration,
                   repeat: Infinity,
@@ -149,7 +192,7 @@ export function DotPattern({
                   delay: dot.delay,
                   ease: "easeInOut",
                 }
-              : {}
+              : undefined
           }
         />
       ))}

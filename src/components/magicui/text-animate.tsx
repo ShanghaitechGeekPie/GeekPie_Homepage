@@ -1,7 +1,13 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion, MotionProps, Variants } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  MotionProps,
+  useReducedMotion,
+  Variants,
+} from "motion/react";
 import { ElementType } from "react";
 
 type AnimationType = "text" | "word" | "character" | "line";
@@ -297,6 +303,21 @@ const defaultItemAnimationVariants: Record<
   },
 };
 
+type CachedMotionComponent = React.ComponentType<
+  MotionProps & { className?: string; children?: React.ReactNode }
+>;
+
+const motionComponentCache = new Map<ElementType, CachedMotionComponent>();
+
+function getMotionComponent(Component: ElementType): CachedMotionComponent {
+  let cached = motionComponentCache.get(Component);
+  if (!cached) {
+    cached = motion.create(Component) as CachedMotionComponent;
+    motionComponentCache.set(Component, cached);
+  }
+  return cached;
+}
+
 export function TextAnimate({
   children,
   delay = 0,
@@ -311,7 +332,17 @@ export function TextAnimate({
   animation = "fadeIn",
   ...props
 }: TextAnimateProps) {
-  const MotionComponent = motion.create(Component);
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return (
+      <Component className={cn("whitespace-pre-wrap", className)}>
+        {children}
+      </Component>
+    );
+  }
+
+  const MotionComponent = getMotionComponent(Component);
 
   let segments: string[] = [];
   switch (by) {

@@ -10,11 +10,29 @@ import { remarkRewriteAssets } from "@/lib/remark-rewrite-assets";
 
 export const dynamic = "force-static";
 
-async function markdownToHtml(markdown: string, type: string, slug: string): Promise<string> {
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function escapeCdata(str: string): string {
+  return str.replace(/\]\]>/g, "]]]]><![CDATA[>");
+}
+
+async function markdownToHtml(
+  markdown: string,
+  type: string,
+  slug: string,
+  siteUrl: string,
+): Promise<string> {
   const result = await unified()
     .use(remarkParse)
     .use(remarkGfm)
-    .use(remarkRewriteAssets(type, slug))
+    .use(remarkRewriteAssets(type, slug, siteUrl))
     .use(remarkRehype)
     .use(rehypeSlug)
     .use(rehypeStringify)
@@ -24,27 +42,39 @@ async function markdownToHtml(markdown: string, type: string, slug: string): Pro
 }
 
 export async function GET() {
-  const posts = getAllSortedPosts();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://geekpie.club";
+  const posts = getAllSortedPosts().filter((post) => !post.draft);
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://geekpie.club"
+  ).replace(/\/$/, "");
 
   const items = await Promise.all(
     posts.map(async (post) => {
-      const url = `${siteUrl}/posts/${post.type}/${post.slug}`;
-      const htmlContent = await markdownToHtml(post.content, post.type, post.slug);
+      const url = `${siteUrl}/posts/${post.type}/${post.slug}/`;
+      const htmlContent = await markdownToHtml(
+        post.content,
+        post.type,
+        post.slug,
+        siteUrl,
+      );
       const summary = getDescription(post.content, post.summary, 300);
+      const pubTimestamp = Date.parse(post.date);
+      const pubDate = Number.isNaN(pubTimestamp)
+        ? new Date().toUTCString()
+        : new Date(pubTimestamp).toUTCString();
+
       return `
     <item>
-      <title>[GeekPie ${post.type}] ${post.title}</title>
-      ${post.author && typeof post.author === "string" ? `<author>${post.author}</author>` : ""}
-      <link>${url}</link>
-      <guid>${url}</guid>
-      <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-      <description><![CDATA[${summary}]]></description>
-      <content:encoded><![CDATA[${htmlContent}]]></content:encoded>
-      <category>${post.type}</category>
-      ${post.tags && post.tags.map((tag:any) => `<category>${tag}</category>`).join("\n")}
+      <title>${escapeXml(`[GeekPie ${post.type}] ${post.title}`)}</title>
+      ${post.author && typeof post.author === "string" ? `<author>${escapeXml(post.author)}</author>` : ""}
+      <link>${escapeXml(url)}</link>
+      <guid>${escapeXml(url)}</guid>
+      <pubDate>${pubDate}</pubDate>
+      <description><![CDATA[${escapeCdata(summary)}]]></description>
+      <content:encoded><![CDATA[${escapeCdata(htmlContent)}]]></content:encoded>
+      <category>${escapeXml(post.type)}</category>
+      ${post.tags ? post.tags.map((tag) => `<category>${escapeXml(String(tag))}</category>`).join("\n      ") : ""}
     </item>`;
-    })
+    }),
   );
 
   const xml = `<?xml version="1.0" encoding="UTF-8" ?>
@@ -52,15 +82,15 @@ export async function GET() {
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>GeekPie Posts</title>
-    <link>${siteUrl}</link>
-    <description>GeekPie_ 的 RSS 订阅源，包含了最新的帖子和活动。订阅我们，探索我们的最新动态和技术分享！ <br/> GeekPie_ 是一个立足于技术的综合性科创社团，屡获殊荣。方向覆盖人工智能、高性能计算、硬件与软件工程、计算机系统与安全、理论与算法、芯片设计等。实际上很难用简单的标签概括我们，我们是一个秉承开源与合作理念，不断追求思想进步和技术前沿的学生组织。</description>
+    <link>${escapeXml(siteUrl)}</link>
+    <description>GeekPie_ 的 RSS 订阅源，包含了最新的帖子和活动。订阅我们，探索我们的最新动态和技术分享！GeekPie_ 是一个立足于技术的综合性科创社团，屡获殊荣。方向覆盖人工智能、高性能计算、硬件与软件工程、计算机系统与安全、理论与算法、芯片设计等。实际上很难用简单的标签概括我们，我们是一个秉承开源与合作理念，不断追求思想进步和技术前沿的学生组织。</description>
     ${items.join("")}
   </channel>
 </rss>`;
 
   return new Response(xml, {
     headers: {
-      "Content-Type": "text/xml",
+      "Content-Type": "text/xml; charset=utf-8",
     },
   });
 }

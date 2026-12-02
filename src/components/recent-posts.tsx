@@ -1,7 +1,8 @@
 import { getSortedPostsData } from "@/lib/posts";
 import { PostCard } from "@/components/post/post-card";
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { Button } from "@/components/ui/button";
+import { CopyLinkButton } from "@/components/copy-link-button";
 
 export function RecentPosts() {
   const blogs = getSortedPostsData("blog");
@@ -10,7 +11,7 @@ export function RecentPosts() {
   const allPosts = [...blogs, ...events]
     .filter((post) => !post.draft)
     .sort((a, b) => {
-      return new Date(b.date).getTime() - new Date(a.date).getTime();
+      return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
     });
 
   const recentPosts = allPosts.slice(0, 3);
@@ -25,26 +26,32 @@ export function RecentPosts() {
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
         {recentPosts.map((post) => (
-          <PostCard key={post.slug} post={post} />
+          <PostCard key={`${post.type}-${post.slug}`} post={post} />
         ))}
       </div>
-      <div className="flex flex-wrap gap-4 mt-4 items-center justify-center">
+      <div className="flex flex-wrap gap-3 mt-4 items-center justify-center">
         <Button asChild variant="outline">
           <Link href="/posts">查看更多推文</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/rss.xml" target="_blank" prefetch={false}>
+          <a href="/rss.xml" target="_blank" rel="noopener noreferrer">
             订阅 RSS 源
-          </Link>
+          </a>
         </Button>
+        <CopyLinkButton path="/rss.xml" label="复制 RSS 链接" />
         <Button asChild variant="outline">
-          <Link href="/api/geekpie-events.ics" target="_blank" prefetch={false}>
+          <a
+            href="/api/geekpie-events.ics"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             订阅活动日历
-          </Link>
+          </a>
         </Button>
+        <CopyLinkButton path="/api/geekpie-events.ics" label="复制日历链接" />
       </div>
       <span className="text-sm text-muted-foreground mt-2 text-center">
-        活动日历为 ics 格式，由前端生成，不可下载。请复制链接至日历软件中订阅。
+        活动日历为 .ics 格式，可直接下载或点击复制链接至日历软件订阅。
       </span>
     </div>
   );

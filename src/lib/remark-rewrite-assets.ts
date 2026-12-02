@@ -1,20 +1,35 @@
 import { visit } from "unist-util-visit";
 import type { Image, Link, Root } from "mdast";
+import { resolvePostAssetUrl } from "./post-meta";
 
-export function remarkRewriteAssets(type: string, slug: string) {
+function rewriteUrl(
+  url: string,
+  type: string,
+  slug: string,
+  prefix: string,
+): string {
+  const resolved = resolvePostAssetUrl(url, type, slug);
+  if (resolved.startsWith(`/posts/${type}/${slug}/`) && prefix) {
+    return `${prefix}${resolved}`;
+  }
+  return resolved;
+}
+
+export function remarkRewriteAssets(
+  type: string,
+  slug: string,
+  baseUrl: string = "",
+) {
+  const prefix = baseUrl.replace(/\/$/, "");
   return () => (tree: Root) => {
     // Rewrite Images
     visit(tree, "image", (node: Image) => {
-      if (node.url.startsWith("./")) {
-        node.url = `/posts/${type}/${slug}/${node.url.slice(2)}`;
-      }
+      node.url = rewriteUrl(node.url, type, slug, prefix);
     });
 
     // Rewrite Links (for attachments, pdfs, etc.)
     visit(tree, "link", (node: Link) => {
-      if (node.url.startsWith("./")) {
-        node.url = `/posts/${type}/${slug}/${node.url.slice(2)}`;
-      }
+      node.url = rewriteUrl(node.url, type, slug, prefix);
     });
   };
 }

@@ -39,46 +39,88 @@ function LoadingButton({
   asChild = false,
   children,
   disabled,
+  longLoadText,
   onClick, // 拦截 onClick 事件
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
-    longLoadText?: React.ReactNode; 
+    longLoadText?: React.ReactNode;
   }) {
   const Comp = asChild ? Slot : "button";
 
   // 1. 内部独立管理加载状态
   const [isSpinning, setIsSpinning] = React.useState(false);
   const [isTakingLong, setIsTakingLong] = React.useState(false);
+  const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    const resetLoadingState = () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+      setIsSpinning(false);
+      setIsTakingLong(false);
+    };
+
+    window.addEventListener("pageshow", resetLoadingState);
+    return () => {
+      window.removeEventListener("pageshow", resetLoadingState);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+    };
+  }, []);
 
   // 2. 包装原始的点击事件
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (disabled) {
+      e.preventDefault();
+      return;
+    }
+
+    // 允许 Ctrl/Cmd/Shift/中键 在新标签页打开，不锁定当前按钮状态
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      onClick?.(e);
+      return;
+    }
+
     // 如果已经在加载了，直接拦截后续点击
-    if (isSpinning) return; 
+    if (isSpinning) {
+      e.preventDefault();
+      return;
+    }
 
     setIsSpinning(true);
 
-    setTimeout(() => {
+    timeoutRef.current = setTimeout(() => {
       setIsTakingLong(true);
-    }, 1000); 
+    }, 1000);
 
-    if (onClick) {
-      onClick(e);
-    }
+    onClick?.(e);
   };
+
+  const renderedChildren =
+    isSpinning && isTakingLong
+      ? asChild
+        ? React.isValidElement<{ children?: React.ReactNode }>(children)
+          ? React.cloneElement(children, undefined, longLoadText || "Loading...")
+          : children
+        : longLoadText || "Loading..."
+      : children;
 
   return (
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
-      disabled={isSpinning || disabled}
+      disabled={asChild ? undefined : isSpinning || disabled}
+      aria-disabled={asChild && (isSpinning || disabled) ? true : undefined}
       onClick={handleClick}
       {...props}
     >
-      {isSpinning && isTakingLong 
-        ? (props.longLoadText || "Loading...") 
-        : children}
+      {renderedChildren}
     </Comp>
   );
 }
