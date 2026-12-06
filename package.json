@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build:slides": "node scripts/build-slides.mjs",
+    "build": "node scripts/build-slides.mjs && next build",
     "start": "next start",
     "lint": "next lint"
   },
@@ -50,6 +51,8 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@slidev/cli": "^53.2.1",
+    "@slidev/theme-default": "^0.25.0",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.19",
     "@types/mdast": "^4.0.4",

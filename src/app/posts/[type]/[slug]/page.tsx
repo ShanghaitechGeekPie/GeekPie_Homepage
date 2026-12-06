@@ -5,6 +5,7 @@ import {
   formatPostDate,
   PostType,
 } from "@/lib/posts";
+import { formatEpisodeCode } from "@/lib/post-meta";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
@@ -14,6 +15,7 @@ import { extractHeadings } from "@/lib/toc";
 import { TableOfContents } from "@/components/post/toc";
 import { TagsList } from "@/components/post/tags";
 import { EventInfoCard } from "@/components/post/event-info-card";
+import { TalkMediaTheater } from "@/components/post/talk-media-theater";
 import { AlertTriangle } from "lucide-react";
 import rehypePrettyCode, { Options } from "rehype-pretty-code";
 import rehypeGithubAlert from "rehype-github-alert";
@@ -100,6 +102,64 @@ export default async function Post({
   }
 
   const headings = extractHeadings(postData.content);
+  const episodeCode = formatEpisodeCode(postData.episode);
+
+  const postHeaderBlock = (
+    <>
+      {postData.series === "pie-talk" && (
+        <div className="not-prose mb-4 flex flex-wrap items-center gap-2">
+          <Link
+            href="/pie-talk"
+            className="rounded-full border border-primary/20 bg-primary/10 px-3 py-0.5 text-xs font-semibold text-primary hover:bg-primary/15"
+          >
+            Pie Talk{episodeCode ? ` · ${episodeCode}` : ""}
+          </Link>
+        </div>
+      )}
+      <h1 className="text-3xl font-bold tracking-tight mb-4">{postData.title}</h1>
+      <div className="not-prose text-sm text-muted-foreground mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {postData.category && POST_CATEGORY_LABELS[postData.category] && (
+          <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+            {POST_CATEGORY_LABELS[postData.category]}
+          </span>
+        )}
+        <span>{formatPostDate(postData.date)}</span>
+        {postData.author && <span>作者：{postData.author}</span>}
+      </div>
+
+      {postData.source && (
+        <div className="not-prose mb-6 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+          本文改编 / 转载自：
+          {postData.sourceUrl ? (
+            <a
+              href={postData.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              {postData.source}
+            </a>
+          ) : (
+            <span className="font-medium text-foreground">
+              {postData.source}
+            </span>
+          )}
+        </div>
+      )}
+
+      {postData.draft && (
+        <div className="not-prose mb-8 p-4 border-l-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-200 rounded-r-lg flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 shrink-0 mt-1" />
+          <div>
+            <p className="font-semibold">监修中</p>
+            <p className="text-sm mt-1">
+              该文章仍处于草稿阶段，内容信息可能有变动，请留意。
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
 
   const prettyCodeOptions: Options = {
     theme: "github-dark",
@@ -173,100 +233,73 @@ export default async function Post({
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="container mx-auto py-12 px-4">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <aside className="hidden lg:block lg:col-span-1 order-1">
-          <div className="lg:sticky lg:top-24 space-y-8">
-            {type === "event" && <EventInfoCard post={postData} />}
-            <TableOfContents headings={headings} />
-            <div>
+      <main
+        id="main-content"
+        className="container mx-auto py-12 px-4"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          <aside className="hidden lg:block lg:col-span-1 order-1">
+            <div className="lg:sticky lg:top-24 space-y-8">
+              {type === "event" && <EventInfoCard post={postData} />}
+              <TableOfContents headings={headings} />
+              <div>
+                <h3 className="text-sm font-semibold mb-2 text-muted-foreground">
+                  标签
+                </h3>
+                <TagsList tags={postData.tags || []} type={type as PostType} />
+              </div>
+            </div>
+          </aside>
+
+          <div className="lg:col-span-3 order-2">
+            <div className="max-w-4xl">
+              {postHeaderBlock}
+
+              <TalkMediaTheater
+                title={postData.title}
+                slidesUrl={postData.slides}
+                slidesSourceUrl={postData.slidesSource}
+                videoUrl={postData.video}
+                captionsUrl={postData.captions}
+                posterUrl={postData.cover}
+              />
+            </div>
+
+            <article className="prose dark:prose-invert max-w-4xl">
+              <div className="lg:hidden mb-8 not-prose">
+                {type === "event" && <EventInfoCard post={postData} />}
+                <TableOfContents headings={headings} />
+              </div>
+
+              <MDXRemote
+                source={postData.content}
+                components={components}
+                options={{
+                  mdxOptions: {
+                    remarkPlugins: [remarkGfm, remarkRewriteAssets(type, slug)],
+                    rehypePlugins: [
+                      rehypeSlug,
+                      rehypeGithubAlert,
+                      [rehypePrettyCode, prettyCodeOptions], // 添加高亮插件
+                    ],
+                  },
+                }}
+              />
+            </article>
+
+            <div className="max-w-4xl">
+              <Comments />
+            </div>
+
+            <div className="lg:hidden mt-8 border-t pt-4">
               <h3 className="text-sm font-semibold mb-2 text-muted-foreground">
                 标签
               </h3>
               <TagsList tags={postData.tags || []} type={type as PostType} />
             </div>
           </div>
-        </aside>
-
-        <main id="main-content" className="lg:col-span-3 order-2">
-          <article className="prose dark:prose-invert max-w-4xl">
-            <h1 className="text-3xl font-bold mb-4">{postData.title}</h1>
-            <div className="not-prose text-sm text-muted-foreground mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {postData.category && POST_CATEGORY_LABELS[postData.category] && (
-                <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                  {POST_CATEGORY_LABELS[postData.category]}
-                </span>
-              )}
-              <span>{formatPostDate(postData.date)}</span>
-              {postData.author && <span>作者：{postData.author}</span>}
-            </div>
-
-            {postData.source && (
-              <div className="not-prose mb-6 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
-                本文改编 / 转载自：
-                {postData.sourceUrl ? (
-                  <a
-                    href={postData.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
-                  >
-                    {postData.source}
-                  </a>
-                ) : (
-                  <span className="font-medium text-foreground">
-                    {postData.source}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {postData.draft && (
-              <div className="not-prose mb-8 p-4 border-l-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-200 rounded-r-lg flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 shrink-0 mt-1" />
-                <div>
-                  <p className="font-semibold">监修中</p>
-                  <p className="text-sm mt-1">
-                    该文章仍处于草稿阶段，内容信息可能有变动，请留意。
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="lg:hidden mb-8 not-prose">
-              {type === "event" && <EventInfoCard post={postData} />}
-              <TableOfContents headings={headings} />
-            </div>
-
-            <MDXRemote
-              source={postData.content}
-              components={components}
-              options={{
-                mdxOptions: {
-                  remarkPlugins: [remarkGfm, remarkRewriteAssets(type, slug)],
-                  rehypePlugins: [
-                    rehypeSlug,
-                    rehypeGithubAlert,
-                    [rehypePrettyCode, prettyCodeOptions], // 添加高亮插件
-                  ],
-                },
-              }}
-            />
-          </article>
-
-          <div className="max-w-4xl">
-            <Comments />
-          </div>
-
-          <div className="lg:hidden mt-8 border-t pt-4">
-            <h3 className="text-sm font-semibold mb-2 text-muted-foreground">
-              标签
-            </h3>
-            <TagsList tags={postData.tags || []} type={type as PostType} />
-          </div>
-        </main>
-      </div>
-      </div>
+        </div>
+      </main>
     </>
   );
 }

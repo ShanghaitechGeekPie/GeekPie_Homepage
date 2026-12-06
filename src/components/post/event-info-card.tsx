@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { InteractiveHoverButton } from "@/components/magicui/interactive-hover-button";
-import { formatPostDate } from "@/lib/post-meta";
+import { formatPostDate, parseGuestEntry } from "@/lib/post-meta";
 import type { PostData } from "@/lib/posts";
 
 export function EventInfoCard({ post }: { post: PostData }) {
@@ -83,35 +83,33 @@ export function EventInfoCard({ post }: { post: PostData }) {
               </dt>
               <dd className="text-foreground">
                 <ul className="flex flex-wrap gap-2">
-                  {post.guest.map((guest: string) => (
-                    <li
-                      key={guest}
-                      className="flex items-center gap-2 bg-secondary px-3 py-1.5 rounded-full text-sm"
-                    >
-                      {!guest.startsWith("/") && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={`https://github.com/${guest.split("/")[0]}.png`}
-                          alt=""
-                          width={20}
-                          height={20}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-5 h-5 rounded-full"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display =
-                              "none";
-                          }}
-                        />
-                      )}
-                      <span>
-                        {(guest.startsWith("/")
-                          ? guest.slice(1)
-                          : guest
-                        ).replace("/", " / ")}
-                      </span>
-                    </li>
-                  ))}
+                  {post.guest.map((guest: string) => {
+                    const parsed = parseGuestEntry(guest);
+                    return (
+                      <li
+                        key={guest}
+                        className="flex items-center gap-2 bg-secondary px-3 py-1.5 rounded-full text-sm"
+                      >
+                        {parsed.avatarUrl && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={parsed.avatarUrl}
+                            alt=""
+                            width={20}
+                            height={20}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-5 h-5 rounded-full"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display =
+                                "none";
+                            }}
+                          />
+                        )}
+                        <span>{parsed.label}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </dd>
             </div>

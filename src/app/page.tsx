@@ -5,6 +5,7 @@ import { BentoAbout } from "@/components/bento";
 import { RetroGrid } from "@/components/contact";
 import Universe from "@/components/universe";
 import { RecentPosts } from "@/components/recent-posts";
+import { PieTalkShowcase } from "@/components/pie-talk/pie-talk-showcase";
 
 export default function Home() {
   return (
@@ -51,6 +52,7 @@ export default function Home() {
           </div>
         </div>
         <RecentPosts />
+        <PieTalkShowcase />
         <div className="flex flex-col p-10 py-20 gap-5 items-center">
           <h2 className="scroll-m-20 text-3xl font-bold tracking-tight lg:text-5xl">
             我们是谁？

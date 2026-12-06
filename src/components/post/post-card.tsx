@@ -8,7 +8,11 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import type { PostData } from "@/lib/posts";
-import { POST_CATEGORY_LABELS, formatPostDate } from "@/lib/post-meta";
+import {
+  POST_CATEGORY_LABELS,
+  formatEpisodeCode,
+  formatPostDate,
+} from "@/lib/post-meta";
 import { getDescription } from "@/lib/utils";
 import { TagsList } from "./tags";
 import { LoadingButton } from "../ui/loading-button";
@@ -18,6 +22,7 @@ export function PostCard({ post }: { post: PostData }) {
     ? POST_CATEGORY_LABELS[post.category]
     : undefined;
   const typeLabel = post.type === "event" ? "活动" : "博客";
+  const episodeCode = formatEpisodeCode(post.episode);
 
   return (
     <Card
@@ -47,6 +52,11 @@ export function PostCard({ post }: { post: PostData }) {
               <span className="rounded-full border bg-secondary/70 px-2.5 py-0.5 font-medium text-secondary-foreground">
                 {typeLabel}
               </span>
+              {post.series === "pie-talk" && (
+                <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">
+                  Pie Talk{episodeCode ? ` · ${episodeCode}` : ""}
+                </span>
+              )}
               {categoryLabel && (
                 <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 font-medium text-primary">
                   {categoryLabel}

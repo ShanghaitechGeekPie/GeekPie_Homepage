@@ -27,6 +27,70 @@ export function resolvePostAssetUrl(
   return `/posts/${type}/${slug}/${cleaned}`;
 }
 
+export function isLocalSlidevSource(slides: string): boolean {
+  const trimmed = slides.trim();
+  return (
+    Boolean(trimmed) &&
+    !/^(?:\/|https?:\/\/|data:|mailto:|tel:|#)/i.test(trimmed) &&
+    /\.mdx?$/i.test(trimmed)
+  );
+}
+
+export function resolvePostSlidesUrl(
+  slides: string,
+  type: string,
+  slug: string,
+): string {
+  const trimmed = slides.trim();
+  if (!trimmed) return "";
+  if (isLocalSlidevSource(trimmed)) {
+    return `/slides/${type}/${slug}/`;
+  }
+  return resolvePostAssetUrl(trimmed, type, slug);
+}
+
+export function resolvePostSlidesSourceUrl(
+  slides: string,
+  type: string,
+  slug: string,
+): string | undefined {
+  const trimmed = slides.trim();
+  if (!isLocalSlidevSource(trimmed)) return undefined;
+  return resolvePostAssetUrl(trimmed, type, slug);
+}
+
+export function formatEpisodeCode(episode?: number): string | undefined {
+  if (typeof episode !== "number" || !Number.isFinite(episode) || episode <= 0) {
+    return undefined;
+  }
+  return `EP.${String(Math.floor(episode)).padStart(2, "0")}`;
+}
+
+export interface ParsedGuest {
+  raw: string;
+  githubId?: string;
+  avatarUrl?: string;
+  label: string;
+}
+
+export function parseGuestEntry(guest: string): ParsedGuest {
+  const isTextOnly = guest.startsWith("/");
+  const normalized = isTextOnly ? guest.slice(1) : guest;
+  const slashIdx = normalized.indexOf("/");
+  const githubId =
+    !isTextOnly && slashIdx !== -1
+      ? normalized.slice(0, slashIdx).trim()
+      : !isTextOnly
+        ? normalized.trim()
+        : undefined;
+  return {
+    raw: guest,
+    githubId: githubId || undefined,
+    avatarUrl: githubId ? `https://github.com/${githubId}.png` : undefined,
+    label: normalized.replace("/", " / "),
+  };
+}
+
 export function formatPostDate(
   dateStr: string,
   includeTime: boolean = false,

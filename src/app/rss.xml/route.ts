@@ -56,6 +56,27 @@ export async function GET() {
         post.slug,
         siteUrl,
       );
+      const resourceLinks: string[] = [];
+      if (post.slides) {
+        const slidesHref = post.slides.startsWith("/")
+          ? `${siteUrl}${post.slides}`
+          : post.slides;
+        resourceLinks.push(
+          `<a href="${escapeXml(slidesHref)}">在线 Slides</a>`,
+        );
+      }
+      if (post.video) {
+        const videoHref = post.video.startsWith("/")
+          ? `${siteUrl}${post.video}`
+          : post.video;
+        resourceLinks.push(
+          `<a href="${escapeXml(videoHref)}">观看全程录屏</a>`,
+        );
+      }
+      const fullHtmlContent =
+        resourceLinks.length > 0
+          ? `<p>相关资源：${resourceLinks.join(" · ")}</p>${htmlContent}`
+          : htmlContent;
       const summary = getDescription(post.content, post.summary, 300);
       const pubTimestamp = Date.parse(post.date);
       const pubDate = Number.isNaN(pubTimestamp)
@@ -70,7 +91,7 @@ export async function GET() {
       <guid>${escapeXml(url)}</guid>
       <pubDate>${pubDate}</pubDate>
       <description><![CDATA[${escapeCdata(summary)}]]></description>
-      <content:encoded><![CDATA[${escapeCdata(htmlContent)}]]></content:encoded>
+      <content:encoded><![CDATA[${escapeCdata(fullHtmlContent)}]]></content:encoded>
       <category>${escapeXml(post.type)}</category>
       ${post.tags ? post.tags.map((tag) => `<category>${escapeXml(String(tag))}</category>`).join("\n      ") : ""}
     </item>`;

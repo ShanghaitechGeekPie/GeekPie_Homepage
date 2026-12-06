@@ -5,6 +5,8 @@ import {
   POST_CATEGORY_LABELS,
   formatPostDate,
   resolvePostAssetUrl,
+  resolvePostSlidesSourceUrl,
+  resolvePostSlidesUrl,
   type PostCategory,
   type PostType,
 } from "./post-meta";
@@ -39,6 +41,12 @@ export interface PostData {
   place?: string;
   link?: string;
   guest?: string[];
+  series?: string;
+  episode?: number;
+  slides?: string;
+  slidesSource?: string;
+  video?: string;
+  captions?: string;
   [key: string]: unknown;
 }
 
@@ -61,6 +69,44 @@ function normalizePostFrontmatter(
   }
   if (typeof data.cover === "string" && data.cover.trim()) {
     data.cover = resolvePostAssetUrl(data.cover, type, slug);
+  }
+  if (typeof data.series === "string") {
+    const trimmedSeries = data.series.trim();
+    if (trimmedSeries) {
+      data.series = trimmedSeries;
+    } else {
+      delete data.series;
+    }
+  }
+  if (data.episode !== undefined && data.episode !== null && data.episode !== "") {
+    const parsedEpisode = Number(data.episode);
+    if (!Number.isNaN(parsedEpisode)) {
+      data.episode = parsedEpisode;
+    } else {
+      delete data.episode;
+    }
+  } else {
+    delete data.episode;
+  }
+  if (typeof data.slides === "string" && data.slides.trim()) {
+    const rawSlides = data.slides.trim();
+    data.slides = resolvePostSlidesUrl(rawSlides, type, slug);
+    const slidesSource = resolvePostSlidesSourceUrl(rawSlides, type, slug);
+    if (slidesSource) {
+      data.slidesSource = slidesSource;
+    }
+  } else {
+    delete data.slides;
+  }
+  if (typeof data.video === "string" && data.video.trim()) {
+    data.video = resolvePostAssetUrl(data.video, type, slug);
+  } else {
+    delete data.video;
+  }
+  if (typeof data.captions === "string" && data.captions.trim()) {
+    data.captions = resolvePostAssetUrl(data.captions, type, slug);
+  } else {
+    delete data.captions;
   }
 }
 
@@ -102,6 +148,17 @@ export function getAllSortedPosts(): PostData[] {
   return allPosts.sort((a, b) => {
     return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
   });
+}
+
+export function getSeriesPosts(series: string): PostData[] {
+  return getAllSortedPosts()
+    .filter((post) => !post.draft && post.series === series)
+    .sort((a, b) => {
+      const epA = typeof a.episode === "number" ? a.episode : -Infinity;
+      const epB = typeof b.episode === "number" ? b.episode : -Infinity;
+      if (epA !== epB) return epB - epA;
+      return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
+    });
 }
 
 export function getAllPostIds() {

@@ -23,6 +23,11 @@ export const links: Array<NavLink> = [
     description: "查看我们最新的活动和博客投稿",
   },
   {
+    title: "Pie Talk",
+    href: "/pie-talk",
+    description: "GeekPie 技术分享系列，汇集活动回顾、在线 Slides 与全程录屏",
+  },
+  {
     title: "订阅活动日历",
     href: "/api/geekpie-events.ics",
     description: "复制链接到日历软件中订阅活动日历",
