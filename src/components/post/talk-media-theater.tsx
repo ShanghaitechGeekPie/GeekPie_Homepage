@@ -23,8 +23,15 @@ export function TalkMediaTheater({
 }: TalkMediaTheaterProps) {
   const { theme, resolvedTheme } = useTheme();
   const slidesFrameRef = React.useRef<HTMLIFrameElement>(null);
+  const isPdfSlides = Boolean(
+    slidesUrl && slidesUrl.split(/[?#]/)[0].toLowerCase().endsWith(".pdf"),
+  );
+  const needsCorsForTrack = Boolean(
+    captionsUrl && /^https?:\/\//i.test(captionsUrl),
+  );
 
   const syncIframeTheme = React.useCallback(() => {
+    if (!slidesUrl || isPdfSlides) return;
     const win = slidesFrameRef.current?.contentWindow;
     const doc = win?.document;
     if (!win || !doc || !resolvedTheme) return;
@@ -48,10 +55,10 @@ export function TalkMediaTheater({
 
     doc.documentElement.classList.toggle("dark", isDark);
     doc.documentElement.classList.toggle("light", !isDark);
-  }, [resolvedTheme, theme]);
+  }, [isPdfSlides, resolvedTheme, slidesUrl, theme]);
 
   React.useEffect(() => {
-    if (!slidesUrl || !resolvedTheme) return;
+    if (!slidesUrl || isPdfSlides || !resolvedTheme) return;
     const schemaValue =
       theme === "dark" || theme === "light" ? theme : "auto";
     try {
@@ -60,7 +67,7 @@ export function TalkMediaTheater({
       // Ignore storage access errors
     }
     syncIframeTheme();
-  }, [slidesUrl, resolvedTheme, theme, syncIframeTheme]);
+  }, [isPdfSlides, slidesUrl, resolvedTheme, theme, syncIframeTheme]);
 
   if (!videoUrl && !slidesUrl) {
     return null;
@@ -71,16 +78,16 @@ export function TalkMediaTheater({
       {videoUrl && (
         <div className="overflow-hidden rounded-xl border bg-black shadow-sm">
           <video
+            src={videoUrl}
             controls
             playsInline
             preload="metadata"
             poster={posterUrl}
-            crossOrigin="anonymous"
+            crossOrigin={needsCorsForTrack ? "anonymous" : undefined}
             width={1280}
             height={720}
             className="aspect-video w-full bg-black object-contain"
           >
-            <source src={videoUrl} />
             {captionsUrl && (
               <track
                 src={captionsUrl}
@@ -111,7 +118,7 @@ export function TalkMediaTheater({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline [@media(pointer:coarse)]:min-h-11"
               >
-                新标签页打开
+                {isPdfSlides ? "新标签页打开 PDF" : "新标签页打开"}
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               {slidesSourceUrl && (
@@ -129,14 +136,38 @@ export function TalkMediaTheater({
           </div>
 
           <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
-            <iframe
-              ref={slidesFrameRef}
-              src={slidesUrl}
-              title={`${title} — 在线幻灯片`}
-              allowFullScreen
-              onLoad={syncIframeTheme}
-              className="aspect-video w-full border-0 bg-white dark:bg-zinc-950"
-            />
+            {isPdfSlides ? (
+              <object
+                data={
+                  slidesUrl.includes("#") ? slidesUrl : `${slidesUrl}#view=FitH`
+                }
+                type="application/pdf"
+                aria-label={`${title} — PDF 课件`}
+                className="h-[min(70vh,560px)] w-full bg-zinc-100 dark:bg-zinc-900 sm:aspect-[16/10] sm:h-auto"
+              >
+                <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
+                  <p>当前浏览器暂不支持页面内直接预览 PDF 课件。</p>
+                  <a
+                    href={slidesUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-md border bg-background px-4 py-2 font-medium text-foreground shadow-xs transition-colors hover:bg-muted"
+                  >
+                    在新标签页打开 / 下载 PDF
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </div>
+              </object>
+            ) : (
+              <iframe
+                ref={slidesFrameRef}
+                src={slidesUrl}
+                title={`${title} — 在线幻灯片`}
+                allowFullScreen
+                onLoad={syncIframeTheme}
+                className="aspect-video w-full border-0 bg-white dark:bg-zinc-950"
+              />
+            )}
           </div>
         </section>
       )}
