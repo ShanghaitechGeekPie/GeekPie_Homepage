@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Calendar,
   ExternalLink,
-  FileCode2,
   MapPin,
   PlayCircle,
   Presentation,
@@ -168,7 +167,7 @@ export function PieTalkEpisodeCard({
             </Link>
           </Button>
 
-          {post.slides && (
+          {showSeriesLink && post.slides && (
             <Button
               asChild
               variant="outline"
@@ -177,24 +176,6 @@ export function PieTalkEpisodeCard({
               <a href={post.slides} target="_blank" rel="noopener noreferrer">
                 全屏浏览 Slides
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-            </Button>
-          )}
-
-          {!showSeriesLink && post.slidesSource && (
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:min-h-11"
-            >
-              <a
-                href={post.slidesSource}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <FileCode2 className="h-4 w-4" aria-hidden="true" />
-                slides.md 源码
               </a>
             </Button>
           )}

@@ -36,6 +36,21 @@ export function TalkMediaTheater({
     const doc = win?.document;
     if (!win || !doc || !resolvedTheme) return;
 
+    const lockedScheme = win
+      .getComputedStyle(doc.documentElement)
+      .getPropertyValue("--geekpie-slides-color-schema")
+      .trim();
+    if (lockedScheme === "light") {
+      doc.documentElement.classList.remove("dark");
+      doc.documentElement.classList.add("light");
+      return;
+    }
+    if (lockedScheme === "dark") {
+      doc.documentElement.classList.remove("light");
+      doc.documentElement.classList.add("dark");
+      return;
+    }
+
     const isDark = resolvedTheme === "dark";
     const schemaValue =
       theme === "dark" || theme === "light" ? theme : "auto";
