@@ -107,6 +107,21 @@ function main() {
       }
     }
 
+    const postAssetsDir = path.join(postDir, "assets");
+    if (fs.existsSync(postAssetsDir)) {
+      const outAssetsDir = path.join(outDir, "assets");
+      fs.mkdirSync(outAssetsDir, { recursive: true });
+      for (const assetEntry of fs.readdirSync(postAssetsDir, {
+        withFileTypes: true,
+      })) {
+        if (!assetEntry.isFile()) continue;
+        const dst = path.join(outAssetsDir, assetEntry.name);
+        if (!fs.existsSync(dst)) {
+          fs.copyFileSync(path.join(postAssetsDir, assetEntry.name), dst);
+        }
+      }
+    }
+
     const redirectsFile = path.join(outDir, "_redirects");
     if (fs.existsSync(redirectsFile)) {
       fs.rmSync(redirectsFile);
