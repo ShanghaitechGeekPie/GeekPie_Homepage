@@ -98,6 +98,14 @@ export const alumni = [
     url: "https://www.linkedin.com/in/yunzhe-yuan-001574102/?locale=en_US",
   },
   {
+    image: "/assets/profile_photos/cchen.webp",
+    title: "Chen Chen",
+    subtitle:
+      "Compute Infra @ SpaceXAI | PhD @ University of Illinois Chicago | GeekPie_HPC",
+    handle: "2018",
+    url: "https://www.roychan.org",
+  },
+  {
     image: "/assets/profile_photos/xiongzhip.jpg",
     title: "Erik Xiong",
     subtitle: "博士研究生 @ 上海科技大学 | 上海科技大学药物发现与设计中心",
